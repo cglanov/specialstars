@@ -47,19 +47,19 @@
       position: relative;
       width: 100%;
       background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(0, 0, 0, 0.12) 100%),
-        linear-gradient(135deg, #3b0764 0%, #6b21a8 45%, #1e3a8a 100%);
+        linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(0, 0, 0, 0.14) 100%),
+        linear-gradient(135deg, #3b0764 0%, #6b21a8 45%, #0f296e 100%);
       color: #ffffff;
-      border-radius: 14px;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      border-bottom-color: rgba(30, 10, 60, 0.6);
-      padding: 7px 12px 7px 18px;
+      border-radius: 15px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-bottom-color: rgba(15, 10, 45, 0.65);
+      padding: 6px 12px;
       margin-bottom: 8px;
       flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 14px;
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.45),
         inset 0 -2px 4px rgba(15, 5, 35, 0.35),
@@ -67,39 +67,111 @@
       overflow: hidden;
     }
 
+    .banner-brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    /* Prominent UConn Program Emblem Frame */
+    .uconn-emblem-badge {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 56px;
+      padding: 4px 8px;
+      border-radius: 13px;
+      flex-shrink: 0;
+      background: linear-gradient(180deg, #ffffff 0%, #f4f7ff 55%, #e2e8f8 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
+      border-bottom-color: #93c5fd;
+      box-shadow:
+        inset 0 1px 0 #ffffff,
+        0 0 0 2px rgba(253, 224, 71, 0.35),
+        0 3px 10px rgba(0, 14, 47, 0.42);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .uconn-emblem-badge:hover {
+      transform: scale(1.03);
+      box-shadow:
+        inset 0 1px 0 #ffffff,
+        0 0 0 2px rgba(253, 224, 71, 0.65),
+        0 4px 14px rgba(0, 14, 47, 0.5);
+    }
+
+    .uconn-emblem-badge img {
+      height: 46px;
+      width: auto;
+      max-width: 88px;
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0 1px 2px rgba(0, 14, 47, 0.18));
+    }
+
+    .banner-title-group {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+    }
+
     .banner-main-title {
       display: flex;
       align-items: center;
-      gap: 10px;
-      font-size: clamp(1.1rem, 2.2vw, 1.55rem);
+      gap: 9px;
+      font-size: clamp(1.15rem, 2.3vw, 1.62rem);
       font-weight: 900;
       letter-spacing: 0.08em;
       text-transform: uppercase;
+      line-height: 1.08;
       white-space: nowrap;
-      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.38);
     }
 
     .banner-main-title svg {
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       fill: #fde047;
-      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35));
+      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.38));
       flex-shrink: 0;
+    }
+
+    .banner-sub-kicker {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #e0e7ff;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.32);
     }
 
     .banner-right-group {
       display: flex;
       align-items: center;
       gap: 12px;
-      min-width: 0;
+      flex-shrink: 0;
     }
 
     .banner-tagline {
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 600;
       color: #f3e8ff;
       text-align: right;
+      line-height: 1.25;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+
+    .banner-tagline span {
+      display: block;
+      font-size: 0.75rem;
+      color: #fde047;
+      font-weight: 700;
     }
 
     /* Small Top-Right Magic Hat Button */
@@ -107,8 +179,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 36px;
-      height: 36px;
+      width: 38px;
+      height: 38px;
       padding: 3px;
       border-radius: 10px;
       cursor: pointer;
@@ -134,10 +206,16 @@
     }
 
     .magic-hat-btn img {
-      width: 26px;
-      height: 26px;
+      width: 28px;
+      height: 28px;
       object-fit: contain;
       display: block;
+    }
+
+    @media (max-width: 760px) {
+      .banner-tagline {
+        display: none;
+      }
     }
 
     /* Sub-header for Page Title + Undo/Back Controls */
@@ -805,6 +883,11 @@
       font-weight: 500;
     }
 
+    .grade-winner-box li strong.winner-score-tag {
+      color: var(--star-color);
+      font-weight: 800;
+    }
+
     /* Clean Print Layout */
     @media print {
       html, body {
@@ -861,13 +944,24 @@
   </svg>
 
   <div class="top-brand-banner">
-    <div class="banner-main-title">
-      <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.62L12 2 9.19 8.62 2 9.24l5.46 4.73L5.82 21z"/></svg>
-      <span>STARS OF HONOR</span>
-      <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.62L12 2 9.19 8.62 2 9.24l5.46 4.73L5.82 21z"/></svg>
+    <div class="banner-brand-lockup">
+      <div class="uconn-emblem-badge" title="STARS of HONOR — UConn Men's Ice Hockey Program">
+        <img src="uconnIcon.png" alt="UConn STARS of HONOR Program Icon" />
+      </div>
+      <div class="banner-title-group">
+        <div class="banner-main-title">
+          <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.62L12 2 9.19 8.62 2 9.24l5.46 4.73L5.82 21z"/></svg>
+          <span>STARS OF HONOR</span>
+          <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.62L12 2 9.19 8.62 2 9.24l5.46 4.73L5.82 21z"/></svg>
+        </div>
+        <div class="banner-sub-kicker">UConn Men's Ice Hockey Student Recognition &amp; Raffle</div>
+      </div>
     </div>
     <div class="banner-right-group">
-      <div class="banner-tagline">UConn Men's Ice Hockey Raffle &bull; Earn Stars Dec 14–18</div>
+      <div class="banner-tagline">
+        Earn Stars Dec 14–18
+        <span>Game Honor: Jan 16 &bull; Hartford</span>
+      </div>
       <button class="magic-hat-btn" id="magicHatBtn" title="Raffle Drawing & Stats" aria-label="Open Raffle Drawing">
         <img src="draw_magic_hat.webp" alt="Draw Names" />
       </button>
@@ -1153,7 +1247,7 @@
         if (student.isWinner) {
           const badge = document.createElement('span');
           badge.className = 'winner-pill';
-          badge.textContent = 'WINNER';
+          badge.textContent = `WINNER • ${currentCount} ★`;
           btn.appendChild(badge);
         } else {
           const starBadge = document.createElement('div');
@@ -1394,7 +1488,7 @@
       }
       screen.appendChild(actionBar);
 
-      // 4. Winners List (Grouped by Grade with Teacher in Parentheses) + PDF/Print Buttons
+      // 4. Winners List (Grouped by Grade with Teacher & Score) + PDF/Print Buttons
       if (hasExistingWinners) {
         const grouped = groupWinnersByGrade(existingWinners);
         const winnersSection = document.createElement('div');
@@ -1430,7 +1524,8 @@
           box.className = 'grade-winner-box';
           const itemsHtml = group.students.map(s => {
             const teacher = getTeacherLabel(s.classInfo);
-            return `<li>${escapeHtml(s.first)} ${escapeHtml(s.last)} <span class="teacher-tag">(${escapeHtml(teacher)})</span></li>`;
+            const score = parseStarCount(s.colN);
+            return `<li>${escapeHtml(s.first)} ${escapeHtml(s.last)} <span class="teacher-tag">(${escapeHtml(teacher)})</span> &mdash; <strong class="winner-score-tag">${score} &#9733;</strong></li>`;
           }).join('');
           box.innerHTML = `<h4>${escapeHtml(group.heading)}</h4><ol>${itemsHtml}</ol>`;
           gradeGrid.appendChild(box);
@@ -1490,7 +1585,9 @@
             y = 52;
           }
           const teacher = getTeacherLabel(s.classInfo);
-          const line = `${idx + 1}. ${s.first} ${s.last} (${teacher})`;
+          const score = parseStarCount(s.colN);
+          const starUnit = score === 1 ? 'star' : 'stars';
+          const line = `${idx + 1}. ${s.first} ${s.last} (${teacher}) — ${score} ${starUnit}`;
           doc.text(line, marginX + 12, y);
           y += 15;
         });
