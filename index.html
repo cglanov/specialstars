@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Classroom Counter</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --text-main: #111827;
+      --text-sub: #6b7280;
+      --border: #e5e7eb;
+      --badge-bg: #eff6ff;
+      --badge-text: #1d4ed8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+      padding: 16px;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+    }
+
+    button.nav-btn {
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    button.nav-btn:hover:not(:disabled) {
+      background: #e5e7eb;
+    }
+
+    button.nav-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Teacher Grid */
+    .teacher-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .teacher-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 14px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      transition: transform 0.08s, border-color 0.15s;
+    }
+
+    .teacher-btn:hover {
+      border-color: var(--primary);
+    }
+
+    .teacher-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Student List */
+    .student-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .student-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      transition: transform 0.08s, background 0.15s;
+    }
+
+    .student-btn:active {
+      transform: scale(0.99);
+      background: #f9fafb;
+    }
+
+    .student-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .col-a {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text-main);
+      line-height: 1.25;
+    }
+
+    .col-b {
+      font-size: 0.85rem;
+      font-weight: 400;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .count-circle {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      border: 2px solid var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .status-msg {
+      text-align: center;
+      color: var(--text-sub);
+      padding: 32px 16px;
+      font-size: 1rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1 id="pageTitle">Select a Teacher</h1>
+    <div class="controls" id="studentControls" style="display: none;">
+      <button class="nav-btn" id="undoBtn" disabled>Undo</button>
+      <button class="nav-btn" id="backBtn">Back</button>
+    </div>
+  </header>
+
+  <main id="app">
+    <div class="status-msg">Loading student data...</div>
+  </main>
+
+  <script>
+    // Replace with your deployed Google Apps Script Web App URL
+    const APPS_SCRIPT_URL = 'YOUR_DEPLOYED_WEB_APP_URL_HERE';
+    const STORAGE_KEY = 'sdms_selected_teacher_v1';
+
+    let allStudents = [];
+    let selectedTeacher = localStorage.getItem(STORAGE_KEY) || null;
+    let undoStack = []; // Stores { rowIndex, previousValue }
+    let pendingRequests = 0;
+
+    const appEl = document.getElementById('app');
+    const titleEl = document.getElementById('pageTitle');
+    const controlsEl = document.getElementById('studentControls');
+    const undoBtn = document.getElementById('undoBtn');
+    const backBtn = document.getElementById('backBtn');
+
+    function getTeacherLabel(classStr) {
+      if (!classStr) return '';
+      const idx = classStr.indexOf(' - ');
+      return (idx !== -1 ? classStr.slice(0, idx) : classStr).trim();
+    }
+
+    function isPreK(gradeStr) {
+      return String(gradeStr || '').trim().toLowerCase() === 'prek';
+    }
+
+    async function fetchData() {
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?client=classroom`);
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || 'Failed to load data');
+
+        allStudents = json.data.students || [];
+        render();
+      } catch (err) {
+        appEl.innerHTML = `<div class="status-msg">Error: ${err.message}</div>`;
+      }
+    }
+
+    async function syncColN(rowIndex, newValue) {
+      pendingRequests++;
+      try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'updateColN',
+            client: 'classroom',
+            rowIndex: rowIndex,
+            value: newValue
+          })
+        });
+        const json = await res.json();
+        if (json.ok && json.data && pendingRequests === 1) {
+          allStudents = json.data.students || allStudents;
+          render();
+        }
+      } catch (err) {
+        console.error('Sync failed:', err);
+      } finally {
+        pendingRequests--;
+      }
+    }
+
+    function render() {
+      // Validate stored teacher still exists in non-preK rows
+      const eligibleStudents = allStudents.filter(s => !isPreK(s.grade) && getTeacherLabel(s.classInfo));
+      const teacherNames = [...new Set(eligibleStudents.map(s => getTeacherLabel(s.classInfo)))].sort();
+
+      if (selectedTeacher && !teacherNames.includes(selectedTeacher)) {
+        selectedTeacher = null;
+        localStorage.removeItem(STORAGE_KEY);
+      }
+
+      if (!selectedTeacher) {
+        renderTeacherScreen(teacherNames);
+      } else {
+        renderStudentScreen(selectedTeacher, eligibleStudents);
+      }
+    }
+
+    function renderTeacherScreen(teacherNames) {
+      titleEl.textContent = 'Select a Teacher';
+      controlsEl.style.display = 'none';
+      undoStack = [];
+
+      if (teacherNames.length === 0) {
+        appEl.innerHTML = `<div class="status-msg">No teachers found.</div>`;
+        return;
+      }
+
+      const grid = document.createElement('div');
+      grid.className = 'teacher-grid';
+
+      teacherNames.forEach(teacher => {
+        const btn = document.createElement('button');
+        btn.className = 'teacher-btn';
+        btn.textContent = teacher;
+        btn.addEventListener('click', () => {
+          selectedTeacher = teacher;
+          localStorage.setItem(STORAGE_KEY, teacher);
+          undoStack = [];
+          render();
+        });
+        grid.appendChild(btn);
+      });
+
+      appEl.innerHTML = '';
+      appEl.appendChild(grid);
+    }
+
+    function renderStudentScreen(teacher, eligibleStudents) {
+      titleEl.textContent = teacher;
+      controlsEl.style.display = 'flex';
+      undoBtn.disabled = undoStack.length === 0;
+
+      const classStudents = eligibleStudents.filter(
+        s => getTeacherLabel(s.classInfo) === teacher
+      );
+
+      if (classStudents.length === 0) {
+        appEl.innerHTML = `<div class="status-msg">No students found for ${teacher}.</div>`;
+        return;
+      }
+
+      const list = document.createElement('div');
+      list.className = 'student-list';
+
+      classStudents.forEach(student => {
+        const currentCount = Number(student.colN) || 0;
+
+        const btn = document.createElement('button');
+        btn.className = 'student-btn';
+
+        const info = document.createElement('div');
+        info.className = 'student-info';
+
+        const colA = document.createElement('span');
+        colA.className = 'col-a';
+        colA.textContent = student.first; // Column A
+
+        const colB = document.createElement('span');
+        colB.className = 'col-b';
+        colB.textContent = student.last;  // Column B
+
+        info.appendChild(colA);
+        info.appendChild(colB);
+
+        const circle = document.createElement('div');
+        circle.className = 'count-circle';
+        circle.textContent = currentCount; // Column N
+
+        btn.appendChild(info);
+        btn.appendChild(circle);
+
+        btn.addEventListener('click', () => {
+          const prevVal = Number(student.colN) || 0;
+          const nextVal = prevVal + 1;
+
+          undoStack.push({ rowIndex: student.rowIndex, previousValue: prevVal });
+          student.colN = nextVal;
+          render();
+          syncColN(student.rowIndex, nextVal);
+        });
+
+        list.appendChild(btn);
+      });
+
+      appEl.innerHTML = '';
+      appEl.appendChild(list);
+    }
+
+    undoBtn.addEventListener('click', () => {
+      if (undoStack.length === 0) return;
+      const lastAction = undoStack.pop();
+      const targetStudent = allStudents.find(s => s.rowIndex === lastAction.rowIndex);
+      if (targetStudent) {
+        targetStudent.colN = lastAction.previousValue;
+        render();
+        syncColN(lastAction.rowIndex, lastAction.previousValue);
+      }
+    });
+
+    backBtn.addEventListener('click', () => {
+      selectedTeacher = null;
+      localStorage.removeItem(STORAGE_KEY);
+      undoStack = [];
+      render();
+    });
+
+    fetchData();
+  </script>
+</body>
+</html>
