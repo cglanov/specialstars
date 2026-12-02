@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>STARS of HONOR — Classroom Counter</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     :root {
       --bg-base: #eef1f8;
@@ -31,7 +32,6 @@
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      /* Layered atmospheric background: soft royal purple & ice-blue radial glows over a subtle diagonal sheen and dot grid */
       background-color: var(--bg-base);
       background-image:
         radial-gradient(at 10% 0%, rgba(168, 85, 247, 0.16) 0px, transparent 52%),
@@ -53,7 +53,7 @@
       border-radius: 14px;
       border: 1px solid rgba(255, 255, 255, 0.28);
       border-bottom-color: rgba(30, 10, 60, 0.6);
-      padding: 8px 18px;
+      padding: 7px 12px 7px 18px;
       margin-bottom: 8px;
       flex-shrink: 0;
       display: flex;
@@ -87,12 +87,57 @@
       flex-shrink: 0;
     }
 
+    .banner-right-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
     .banner-tagline {
       font-size: 0.85rem;
       font-weight: 600;
       color: #f3e8ff;
       text-align: right;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Small Top-Right Magic Hat Button */
+    .magic-hat-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      padding: 3px;
+      border-radius: 10px;
+      cursor: pointer;
+      flex-shrink: 0;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(243, 232, 255, 0.92) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-bottom-color: #c084fc;
+      box-shadow:
+        inset 0 1px 0 #ffffff,
+        0 2px 6px rgba(15, 5, 35, 0.35);
+      transition: transform 0.1s ease, box-shadow 0.15s ease;
+    }
+
+    .magic-hat-btn:hover {
+      transform: scale(1.06);
+      box-shadow:
+        inset 0 1px 0 #ffffff,
+        0 3px 10px rgba(253, 224, 71, 0.45);
+    }
+
+    .magic-hat-btn:active {
+      transform: scale(0.95);
+    }
+
+    .magic-hat-btn img {
+      width: 26px;
+      height: 26px;
+      object-fit: contain;
+      display: block;
     }
 
     /* Sub-header for Page Title + Undo/Back Controls */
@@ -122,7 +167,7 @@
       flex-shrink: 0;
     }
 
-    /* Beveled & Shiny Navigation Buttons (Undo / Back) */
+    /* Beveled & Shiny Navigation Buttons */
     button.nav-btn {
       padding: 6px 15px;
       font-size: 0.9rem;
@@ -260,7 +305,6 @@
       font-weight: 700;
       color: #1e1b4b;
       cursor: pointer;
-      /* Glossy top-to-bottom highlight + subtle bevel borders */
       background: linear-gradient(180deg, #ffffff 0%, #f8faff 48%, #edf1fa 52%, #e4eaf7 100%);
       border: 1px solid #cbd5e1;
       border-top-color: #ffffff;
@@ -326,7 +370,6 @@
       padding: 2px 10px 2px 13px;
       text-align: left;
       cursor: pointer;
-      /* Crisp glossy sheen with top light bevel and bottom shaded edge */
       background: linear-gradient(180deg, #ffffff 0%, #fafbff 49%, #eff3fb 51%, #e6ecf8 100%);
       border: 1px solid #cbd5e1;
       border-top-color: #ffffff;
@@ -340,7 +383,6 @@
       overflow: hidden;
     }
 
-    /* Diagonal specular gloss streak across top half of button */
     .student-btn::before {
       content: "";
       position: absolute;
@@ -445,11 +487,363 @@
       pointer-events: none;
     }
 
+    .winner-pill {
+      background: linear-gradient(180deg, #fde047 0%, #eab308 100%);
+      color: #3b0764;
+      font-size: 0.72rem;
+      font-weight: 900;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid #ca8a04;
+      letter-spacing: 0.04em;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 3px rgba(0, 0, 0, 0.15);
+      flex-shrink: 0;
+      z-index: 1;
+    }
+
     .status-msg {
       text-align: center;
       color: var(--text-sub);
       padding: 32px 16px;
       font-size: 1rem;
+    }
+
+    /* ===== MODAL POPUP (Username Gate) ===== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      background: linear-gradient(180deg, #ffffff 0%, #faf5ff 100%);
+      border: 1px solid #d8b4fe;
+      border-top-color: #ffffff;
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 20px 40px rgba(30, 10, 60, 0.35);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .modal-header img {
+      width: 32px;
+      height: 32px;
+      object-fit: contain;
+    }
+
+    .modal-header h2 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--star-dark);
+    }
+
+    .modal-card p {
+      font-size: 0.9rem;
+      color: var(--text-sub);
+      margin-bottom: 12px;
+    }
+
+    .modal-input {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 1rem;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      outline: none;
+      margin-bottom: 8px;
+    }
+
+    .modal-input:focus {
+      border-color: var(--star-color);
+      box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.18);
+    }
+
+    .modal-error {
+      color: #dc2626;
+      font-size: 0.85rem;
+      font-weight: 600;
+      min-height: 1.2em;
+      margin-bottom: 10px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .btn-primary-gloss {
+      padding: 8px 18px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #ffffff;
+      border-radius: 10px;
+      cursor: pointer;
+      background: linear-gradient(180deg, #a855f7 0%, #7e22ce 52%, #581c87 100%);
+      border: 1px solid #581c87;
+      border-top-color: #d8b4fe;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 3px 8px rgba(88, 28, 135, 0.28);
+    }
+
+    .btn-primary-gloss:hover {
+      background: linear-gradient(180deg, #b56cf9 0%, #8629db 52%, #622096 100%);
+    }
+
+    /* ===== DRAW NAMES SCREEN ===== */
+    .draw-screen {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 4px;
+      padding-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: linear-gradient(180deg, #ffffff 0%, #f8faff 100%);
+      border: 1px solid #cbd5e1;
+      border-top-color: #ffffff;
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: inset 0 1px 0 #ffffff, 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+
+    .stat-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--star-dark);
+      line-height: 1.2;
+    }
+
+    .stat-sub {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .top5-card {
+      background: linear-gradient(180deg, #ffffff 0%, #faf5ff 100%);
+      border: 1px solid #d8b4fe;
+      border-top-color: #ffffff;
+      border-radius: 12px;
+      padding: 12px 16px;
+      box-shadow: inset 0 1px 0 #ffffff, 0 2px 6px rgba(88, 28, 135, 0.07);
+    }
+
+    .top5-card h3 {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--star-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    .top5-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .top5-chip {
+      background: #ffffff;
+      border: 1px solid #e9d5ff;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: #1e1b4b;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .top5-chip strong {
+      color: var(--star-color);
+    }
+
+    .draw-action-bar {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+    }
+
+    .draw-big-btn {
+      padding: 16px 42px;
+      font-size: 1.35rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #ffffff;
+      border-radius: 16px;
+      cursor: pointer;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(0, 0, 0, 0.14) 100%),
+        linear-gradient(135deg, #7e22ce 0%, #9333ea 50%, #1d4ed8 100%);
+      border: 1px solid #4c1d95;
+      border-top-color: #f3e8ff;
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.6),
+        0 6px 18px rgba(88, 28, 135, 0.32);
+      transition: transform 0.1s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+
+    .draw-big-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.7),
+        0 8px 22px rgba(88, 28, 135, 0.42);
+    }
+
+    .draw-big-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .draw-big-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      background: linear-gradient(180deg, #94a3b8 0%, #64748b 100%);
+      border-color: #475569;
+      box-shadow: none;
+    }
+
+    .winners-section {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+
+    .winners-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .winners-toolbar h2 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--star-dark);
+    }
+
+    .export-btns {
+      display: flex;
+      gap: 10px;
+    }
+
+    .winners-grade-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+    }
+
+    .grade-winner-box {
+      background: #faf5ff;
+      border: 1px solid #e9d5ff;
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+
+    .grade-winner-box h4 {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--star-dark);
+      border-bottom: 1px solid #d8b4fe;
+      padding-bottom: 4px;
+      margin-bottom: 6px;
+    }
+
+    .grade-winner-box ol {
+      padding-left: 20px;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      color: #111827;
+    }
+
+    .grade-winner-box li span.teacher-tag {
+      color: var(--text-sub);
+      font-weight: 500;
+    }
+
+    /* Clean Print Layout */
+    @media print {
+      html, body {
+        height: auto !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+      }
+      .top-brand-banner,
+      .sub-header,
+      #infoBanner,
+      .stats-grid,
+      .top5-card,
+      .draw-action-bar,
+      .export-btns,
+      .modal-backdrop {
+        display: none !important;
+      }
+      .draw-screen {
+        overflow: visible !important;
+        padding: 0 !important;
+      }
+      .winners-section {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+      }
+      .winners-toolbar h2 {
+        font-size: 1.4rem !important;
+      }
+      .winners-grade-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 12px !important;
+      }
+      .grade-winner-box {
+        break-inside: avoid;
+        border: 1px solid #cbd5e1 !important;
+        background: #ffffff !important;
+      }
     }
   </style>
 </head>
@@ -472,7 +866,12 @@
       <span>STARS OF HONOR</span>
       <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.62L12 2 9.19 8.62 2 9.24l5.46 4.73L5.82 21z"/></svg>
     </div>
-    <div class="banner-tagline">UConn Men's Ice Hockey Raffle &bull; Earn Stars Dec 14–18</div>
+    <div class="banner-right-group">
+      <div class="banner-tagline">UConn Men's Ice Hockey Raffle &bull; Earn Stars Dec 14–18</div>
+      <button class="magic-hat-btn" id="magicHatBtn" title="Raffle Drawing & Stats" aria-label="Open Raffle Drawing">
+        <img src="draw_magic_hat.webp" alt="Draw Names" />
+      </button>
+    </div>
   </div>
 
   <div class="sub-header">
@@ -489,14 +888,40 @@
     <div class="status-msg">Loading student data...</div>
   </main>
 
+  <!-- Username Gate Modal -->
+  <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <img src="draw_magic_hat.webp" alt="" />
+        <h2 id="authModalTitle">Raffle Drawing Access</h2>
+      </div>
+      <p>Enter your authorized username to view raffle statistics and draw winners.</p>
+      <input type="text" id="usernameInput" class="modal-input" placeholder="Enter username..." autocomplete="off" />
+      <div class="modal-error" id="authError"></div>
+      <div class="modal-actions">
+        <button type="button" class="nav-btn" id="authCancelBtn">Cancel</button>
+        <button type="button" class="btn-primary-gloss" id="authSubmitBtn">Continue</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwuhV1WDETx0R8-MMFaBiXjEkdDCq_jsGH49ALedQuhP6ALcibfC4i9-g6hCMHdCcWu/exec';
     const STORAGE_KEY = 'sdms_selected_teacher_v1';
+    const ALLOWED_USERS = [
+      'cglanovsky',
+      'dlazicki',
+      'dlazicki@crec.org',
+      'ghills',
+      'ghills@crec.org'
+    ];
 
     let allStudents = [];
     let selectedTeacher = localStorage.getItem(STORAGE_KEY) || null;
+    let currentView = 'main'; // 'main' | 'draw'
     let undoStack = [];
     let pendingRequests = 0;
+    let isDrawingInProgress = false;
 
     const appEl = document.getElementById('app');
     const titleEl = document.getElementById('pageTitle');
@@ -504,6 +929,13 @@
     const controlsEl = document.getElementById('studentControls');
     const undoBtn = document.getElementById('undoBtn');
     const backBtn = document.getElementById('backBtn');
+
+    const magicHatBtn = document.getElementById('magicHatBtn');
+    const authModal = document.getElementById('authModal');
+    const usernameInput = document.getElementById('usernameInput');
+    const authError = document.getElementById('authError');
+    const authCancelBtn = document.getElementById('authCancelBtn');
+    const authSubmitBtn = document.getElementById('authSubmitBtn');
 
     function getTeacherLabel(classStr) {
       if (!classStr) return '';
@@ -513,6 +945,25 @@
 
     function isPreK(gradeStr) {
       return String(gradeStr || '').trim().toLowerCase() === 'prek';
+    }
+
+    function normalizeGradeLabel(gradeStr) {
+      const g = String(gradeStr || '').trim();
+      if (!g) return 'Unknown';
+      const upper = g.toUpperCase();
+      if (upper === 'K' || upper === 'KINDERGARTEN' || upper === '0') return 'K';
+      return g;
+    }
+
+    function gradeSortOrder(gradeLabel) {
+      const g = String(gradeLabel || '').toUpperCase();
+      if (g === 'K') return 0;
+      const num = parseInt(g, 10);
+      return isNaN(num) ? 99 : num;
+    }
+
+    function formatGradeHeading(gradeLabel) {
+      return gradeLabel === 'K' ? 'Kindergarten (K)' : `Grade ${gradeLabel}`;
     }
 
     async function fetchData() {
@@ -559,7 +1010,31 @@
       }
     }
 
+    async function syncWinnersToSheet(winningRowIndices) {
+      const res = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'markWinners',
+          client: 'classroom',
+          rowIndices: winningRowIndices
+        })
+      });
+      const json = await res.json();
+      if (!json.ok) {
+        throw new Error(json.error || 'Failed to save winners to spreadsheet');
+      }
+      if (json.data && json.data.students) {
+        allStudents = json.data.students;
+      }
+    }
+
     function render() {
+      if (currentView === 'draw') {
+        renderDrawScreen();
+        return;
+      }
+
       const eligibleStudents = allStudents.filter(s => !isPreK(s.grade) && getTeacherLabel(s.classInfo));
       const teacherNames = [...new Set(eligibleStudents.map(s => getTeacherLabel(s.classInfo)))].sort();
 
@@ -622,6 +1097,7 @@
     function renderStudentScreen(teacher, eligibleStudents) {
       titleEl.textContent = teacher;
       controlsEl.style.display = 'flex';
+      undoBtn.style.display = '';
       undoBtn.disabled = undoStack.length === 0;
 
       bannerEl.innerHTML = `
@@ -666,27 +1142,34 @@
         info.appendChild(colA);
         info.appendChild(colB);
 
-        const starBadge = document.createElement('div');
-        starBadge.className = 'star-badge';
-        starBadge.innerHTML = `
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="url(#shinyPurpleStar)" d="M12 1.8l3.09 6.26L22 9.07l-5 4.87 1.18 6.88L12 17.57l-6.18 3.25L7 13.94 2 9.07l6.91-1.01L12 1.8z"/>
-          </svg>
-          <span class="star-count">${currentCount}</span>
-        `;
-
         btn.appendChild(info);
-        btn.appendChild(starBadge);
 
-        btn.addEventListener('click', () => {
-          const prevVal = Number(student.colN) || 0;
-          const nextVal = prevVal + 1;
+        if (student.isWinner) {
+          const badge = document.createElement('span');
+          badge.className = 'winner-pill';
+          badge.textContent = 'WINNER';
+          btn.appendChild(badge);
+        } else {
+          const starBadge = document.createElement('div');
+          starBadge.className = 'star-badge';
+          starBadge.innerHTML = `
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="url(#shinyPurpleStar)" d="M12 1.8l3.09 6.26L22 9.07l-5 4.87 1.18 6.88L12 17.57l-6.18 3.25L7 13.94 2 9.07l6.91-1.01L12 1.8z"/>
+            </svg>
+            <span class="star-count">${currentCount}</span>
+          `;
+          btn.appendChild(starBadge);
 
-          undoStack.push({ rowIndex: student.rowIndex, previousValue: prevVal });
-          student.colN = nextVal;
-          render();
-          syncColN(student.rowIndex, nextVal);
-        });
+          btn.addEventListener('click', () => {
+            const prevVal = Number(student.colN) || 0;
+            const nextVal = prevVal + 1;
+
+            undoStack.push({ rowIndex: student.rowIndex, previousValue: prevVal });
+            student.colN = nextVal;
+            render();
+            syncColN(student.rowIndex, nextVal);
+          });
+        }
 
         grid.appendChild(btn);
       });
@@ -694,6 +1177,369 @@
       appEl.innerHTML = '';
       appEl.appendChild(grid);
     }
+
+    /* ===== DRAW NAMES SCREEN & WEIGHTED HAT ALGORITHM ===== */
+    function computeRaffleStats(students) {
+      const k5Students = students.filter(s => !isPreK(s.grade));
+      let totalStars = 0;
+      let studentsWithStar = 0;
+      const classTotals = {};
+      const gradeTotals = {};
+
+      k5Students.forEach(s => {
+        const stars = Number(s.colN) || 0;
+        const teacher = getTeacherLabel(s.classInfo) || 'Unassigned';
+        const grade = normalizeGradeLabel(s.grade);
+
+        totalStars += stars;
+        if (stars >= 1 || s.isWinner) {
+          studentsWithStar++;
+        }
+
+        classTotals[teacher] = (classTotals[teacher] || 0) + stars;
+        gradeTotals[grade] = (gradeTotals[grade] || 0) + stars;
+      });
+
+      let topClass = '—';
+      let topClassStars = 0;
+      Object.entries(classTotals).forEach(([cls, count]) => {
+        if (count > topClassStars) {
+          topClassStars = count;
+          topClass = cls;
+        }
+      });
+
+      let topGrade = '—';
+      let topGradeStars = 0;
+      Object.entries(gradeTotals).forEach(([grd, count]) => {
+        if (count > topGradeStars) {
+          topGradeStars = count;
+          topGrade = grd;
+        }
+      });
+
+      const top5 = [...k5Students]
+        .filter(s => (Number(s.colN) || 0) > 0)
+        .sort((a, b) => (Number(b.colN) || 0) - (Number(a.colN) || 0))
+        .slice(0, 5);
+
+      return {
+        totalStars,
+        topClass,
+        topClassStars,
+        topGrade,
+        topGradeStars,
+        studentsWithStar,
+        top5
+      };
+    }
+
+    function drawWeightedWinnersFromHat(students) {
+      const byGrade = {};
+      students.forEach(s => {
+        if (isPreK(s.grade)) return;
+        const stars = Math.floor(Number(s.colN) || 0);
+        if (stars < 1) return;
+        const grade = normalizeGradeLabel(s.grade);
+        if (!byGrade[grade]) byGrade[grade] = [];
+        byGrade[grade].push(s);
+      });
+
+      const selectedWinners = [];
+      const sortedGrades = Object.keys(byGrade).sort((a, b) => gradeSortOrder(a) - gradeSortOrder(b));
+
+      sortedGrades.forEach(grade => {
+        // Place N slips of paper with the student's name into the virtual hat (N = student's stars)
+        let hat = [];
+        byGrade[grade].forEach(student => {
+          const slips = Math.floor(Number(student.colN) || 0);
+          for (let i = 0; i < slips; i++) {
+            hat.push(student);
+          }
+        });
+
+        // Reach into the hat and pick up to 8 unique students without replacement
+        let pickedForGrade = 0;
+        while (pickedForGrade < 8 && hat.length > 0) {
+          const randomIndex = Math.floor(Math.random() * hat.length);
+          const chosen = hat[randomIndex];
+          selectedWinners.push(chosen);
+          pickedForGrade++;
+          // Remove remaining slips belonging to the chosen student so they cannot be drawn twice
+          hat = hat.filter(s => s.rowIndex !== chosen.rowIndex);
+        }
+      });
+
+      return selectedWinners;
+    }
+
+    function groupWinnersByGrade(winnersList) {
+      const groups = {};
+      winnersList.forEach(w => {
+        const grade = normalizeGradeLabel(w.grade);
+        if (!groups[grade]) groups[grade] = [];
+        groups[grade].push(w);
+      });
+      return Object.keys(groups)
+        .sort((a, b) => gradeSortOrder(a) - gradeSortOrder(b))
+        .map(grade => ({
+          grade,
+          heading: formatGradeHeading(grade),
+          students: groups[grade]
+        }));
+    }
+
+    function renderDrawScreen() {
+      titleEl.textContent = 'STARS of HONOR — Raffle Drawing & Statistics';
+      controlsEl.style.display = 'flex';
+      undoBtn.style.display = 'none';
+      bannerEl.innerHTML = '';
+
+      const stats = computeRaffleStats(allStudents);
+      const existingWinners = allStudents.filter(s => s.isWinner && !isPreK(s.grade));
+      const hasExistingWinners = existingWinners.length > 0;
+
+      const screen = document.createElement('div');
+      screen.className = 'draw-screen';
+
+      // 1. Statistics Cards
+      const statsGrid = document.createElement('div');
+      statsGrid.className = 'stats-grid';
+      statsGrid.innerHTML = `
+        <div class="stat-card">
+          <div class="stat-label">Total Stars Awarded</div>
+          <div class="stat-value">${stats.totalStars.toLocaleString()}</div>
+          <div class="stat-sub">Across Grades K–5</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Top Class</div>
+          <div class="stat-value">${escapeHtml(stats.topClass)}</div>
+          <div class="stat-sub">${stats.topClassStars} stars earned</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Top Grade</div>
+          <div class="stat-value">${stats.topGrade === '—' ? '—' : escapeHtml(formatGradeHeading(stats.topGrade))}</div>
+          <div class="stat-sub">${stats.topGradeStars} stars earned</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Students with &ge; 1 Star</div>
+          <div class="stat-value">${stats.studentsWithStar.toLocaleString()}</div>
+          <div class="stat-sub">Individual students</div>
+        </div>
+      `;
+      screen.appendChild(statsGrid);
+
+      // 2. Top 5 Star Earners
+      const top5Card = document.createElement('div');
+      top5Card.className = 'top5-card';
+      const top5Html = stats.top5.length > 0
+        ? stats.top5.map((s, idx) => {
+            const teacher = getTeacherLabel(s.classInfo);
+            return `<span class="top5-chip">#${idx + 1} ${escapeHtml(s.first)} ${escapeHtml(s.last)}${teacher ? ` (${escapeHtml(teacher)})` : ''} — <strong>${s.colN} ★</strong></span>`;
+          }).join('')
+        : `<span class="stat-sub">No stars recorded yet.</span>`;
+      top5Card.innerHTML = `
+        <h3>Top 5 Star Earners</h3>
+        <div class="top5-list">${top5Html}</div>
+      `;
+      screen.appendChild(top5Card);
+
+      // 3. DRAW NAMES Action Button
+      const actionBar = document.createElement('div');
+      actionBar.className = 'draw-action-bar';
+
+      const drawBtn = document.createElement('button');
+      drawBtn.className = 'draw-big-btn';
+      drawBtn.textContent = isDrawingInProgress
+        ? 'DRAWING & SAVING WINNERS...'
+        : (hasExistingWinners ? 'WINNERS ALREADY DRAWN' : 'DRAW NAMES');
+      drawBtn.disabled = hasExistingWinners || isDrawingInProgress;
+
+      drawBtn.addEventListener('click', async () => {
+        if (hasExistingWinners || isDrawingInProgress) return;
+        const winners = drawWeightedWinnersFromHat(allStudents);
+        if (winners.length === 0) {
+          alert('No eligible students with at least 1 star found to draw.');
+          return;
+        }
+
+        isDrawingInProgress = true;
+        render();
+
+        try {
+          const winningIndices = winners.map(w => w.rowIndex);
+          winners.forEach(w => { w.isWinner = true; });
+          await syncWinnersToSheet(winningIndices);
+        } catch (err) {
+          alert('Error saving winners to spreadsheet: ' + err.message);
+        } finally {
+          isDrawingInProgress = false;
+          render();
+        }
+      });
+
+      actionBar.appendChild(drawBtn);
+      if (hasExistingWinners) {
+        const note = document.createElement('div');
+        note.className = 'stat-sub';
+        note.textContent = 'Winners have already been drawn and recorded in Column N.';
+        actionBar.appendChild(note);
+      }
+      screen.appendChild(actionBar);
+
+      // 4. Winners List (Grouped by Grade with Teacher in Parentheses) + PDF/Print Buttons
+      if (hasExistingWinners) {
+        const grouped = groupWinnersByGrade(existingWinners);
+        const winnersSection = document.createElement('div');
+        winnersSection.className = 'winners-section';
+
+        const toolbar = document.createElement('div');
+        toolbar.className = 'winners-toolbar';
+        toolbar.innerHTML = `<h2>STARS of HONOR Raffle Winners (${existingWinners.length} Selected)</h2>`;
+
+        const exportBtns = document.createElement('div');
+        exportBtns.className = 'export-btns';
+
+        const pdfBtn = document.createElement('button');
+        pdfBtn.className = 'nav-btn';
+        pdfBtn.textContent = 'Download PDF';
+        pdfBtn.addEventListener('click', () => downloadWinnersPdf(grouped));
+
+        const printBtn = document.createElement('button');
+        printBtn.className = 'nav-btn';
+        printBtn.textContent = 'Print List';
+        printBtn.addEventListener('click', () => window.print());
+
+        exportBtns.appendChild(pdfBtn);
+        exportBtns.appendChild(printBtn);
+        toolbar.appendChild(exportBtns);
+        winnersSection.appendChild(toolbar);
+
+        const gradeGrid = document.createElement('div');
+        gradeGrid.className = 'winners-grade-grid';
+
+        grouped.forEach(group => {
+          const box = document.createElement('div');
+          box.className = 'grade-winner-box';
+          const itemsHtml = group.students.map(s => {
+            const teacher = getTeacherLabel(s.classInfo);
+            return `<li>${escapeHtml(s.first)} ${escapeHtml(s.last)} <span class="teacher-tag">(${escapeHtml(teacher)})</span></li>`;
+          }).join('');
+          box.innerHTML = `<h4>${escapeHtml(group.heading)}</h4><ol>${itemsHtml}</ol>`;
+          gradeGrid.appendChild(box);
+        });
+
+        winnersSection.appendChild(gradeGrid);
+        screen.appendChild(winnersSection);
+      }
+
+      appEl.innerHTML = '';
+      appEl.appendChild(screen);
+    }
+
+    function downloadWinnersPdf(groupedWinners) {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        window.print();
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'pt', format: 'letter' });
+      const marginX = 48;
+      let y = 52;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(18);
+      doc.setTextColor(88, 28, 135);
+      doc.text('STARS of HONOR — Raffle Winners', marginX, y);
+
+      y += 18;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.setTextColor(90, 90, 105);
+      doc.text("UConn Men's Ice Hockey Game • Jan 16 at People's Bank Arena, Hartford", marginX, y);
+
+      y += 24;
+
+      groupedWinners.forEach(group => {
+        if (y > 680) {
+          doc.addPage();
+          y = 52;
+        }
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(12);
+        doc.setTextColor(30, 27, 75);
+        doc.text(group.heading, marginX, y);
+        y += 16;
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(10.5);
+        doc.setTextColor(17, 24, 39);
+
+        group.students.forEach((s, idx) => {
+          if (y > 735) {
+            doc.addPage();
+            y = 52;
+          }
+          const teacher = getTeacherLabel(s.classInfo);
+          const line = `${idx + 1}. ${s.first} ${s.last} (${teacher})`;
+          doc.text(line, marginX + 12, y);
+          y += 15;
+        });
+
+        y += 10;
+      });
+
+      doc.save('STARS_of_HONOR_Winners.pdf');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* ===== EVENT LISTENERS ===== */
+    magicHatBtn.addEventListener('click', () => {
+      usernameInput.value = '';
+      authError.textContent = '';
+      authModal.classList.add('open');
+      setTimeout(() => usernameInput.focus(), 30);
+    });
+
+    authCancelBtn.addEventListener('click', () => {
+      authModal.classList.remove('open');
+    });
+
+    authModal.addEventListener('click', (e) => {
+      if (e.target === authModal) {
+        authModal.classList.remove('open');
+      }
+    });
+
+    function verifyAndOpenDrawScreen() {
+      const entered = String(usernameInput.value || '').trim().toLowerCase();
+      if (ALLOWED_USERS.includes(entered)) {
+        authModal.classList.remove('open');
+        currentView = 'draw';
+        render();
+      } else {
+        authError.textContent = 'You do not have permission to access this feature.';
+      }
+    }
+
+    authSubmitBtn.addEventListener('click', verifyAndOpenDrawScreen);
+    usernameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        verifyAndOpenDrawScreen();
+      } else if (e.key === 'Escape') {
+        authModal.classList.remove('open');
+      }
+    });
 
     undoBtn.addEventListener('click', () => {
       if (undoStack.length === 0) return;
@@ -707,6 +1553,11 @@
     });
 
     backBtn.addEventListener('click', () => {
+      if (currentView === 'draw') {
+        currentView = 'main';
+        render();
+        return;
+      }
       selectedTeacher = null;
       localStorage.removeItem(STORAGE_KEY);
       undoStack = [];
