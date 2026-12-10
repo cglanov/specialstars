@@ -1,4 +1,4 @@
-<!DOCTYPE html000>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -337,6 +337,21 @@
       color: var(--text-main);
     }
 
+    /* Pre-Launch Notice Bar */
+    .pre-launch-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 6px 12px;
+      border-radius: 9px;
+      background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+      border: 1px solid #f59e0b;
+      color: #92400e;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
     /* Compact Info Strip (Student Counter Screen) */
     .compact-banner {
       background: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(245, 238, 255, 0.86) 100%);
@@ -357,6 +372,13 @@
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.95),
         0 2px 5px rgba(88, 28, 135, 0.06);
+    }
+
+    .compact-banner.pre-launch-banner {
+      background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+      border-color: #f59e0b;
+      border-left-color: #d97706;
+      color: #92400e;
     }
 
     main#app {
@@ -493,6 +515,37 @@
         0 1px 1px rgba(255, 255, 255, 0.85);
     }
 
+    /* Pre-Launch Locked Student Buttons */
+    .student-btn.pre-launch {
+      opacity: 0.72;
+      background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 50%, #e2e8f0 100%);
+      border-color: #cbd5e1;
+      cursor: not-allowed;
+    }
+
+    .student-btn.pre-launch:hover {
+      border-color: #f59e0b;
+      border-bottom-color: #d97706;
+      background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+      box-shadow:
+        inset 0 1px 1px #ffffff,
+        0 3px 8px rgba(217, 119, 6, 0.16);
+    }
+
+    .student-btn.pre-launch:active {
+      transform: none;
+      background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%);
+      box-shadow: inset 0 1px 2px rgba(146, 64, 14, 0.18);
+    }
+
+    .student-btn.pre-launch:active .star-badge {
+      transform: none;
+    }
+
+    .student-btn.pre-launch .star-badge svg {
+      filter: grayscale(0.85) opacity(0.65);
+    }
+
     .student-info {
       position: relative;
       z-index: 1;
@@ -586,7 +639,7 @@
       font-size: 1rem;
     }
 
-    /* ===== MODAL POPUP (Username Gate) ===== */
+    /* ===== MODAL POPUP (Username Gate & Pre-Launch Notice) ===== */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -637,6 +690,7 @@
       font-size: 0.9rem;
       color: var(--text-sub);
       margin-bottom: 12px;
+      line-height: 1.45;
     }
 
     .modal-input {
@@ -999,6 +1053,21 @@
     </div>
   </div>
 
+  <!-- Pre-Launch Notice Modal -->
+  <div class="modal-backdrop" id="preLaunchModal" role="dialog" aria-modal="true" aria-labelledby="preLaunchModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="preLaunchModalTitle">Site Not Live Yet</h2>
+      </div>
+      <p>
+        Stars cannot be added yet. The site will go live on <strong>Monday the 14th at 7:00 AM</strong>.
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary-gloss" id="preLaunchOkBtn">OK</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwuhV1WDETx0R8-MMFaBiXjEkdDCq_jsGH49ALedQuhP6ALcibfC4i9-g6hCMHdCcWu/exec';
     const STORAGE_KEY = 'sdms_selected_teacher_v1';
@@ -1009,6 +1078,13 @@
       'ghills',
       'ghills@crec.org'
     ];
+
+    // Go-live threshold: Monday, December 14, 2026 at 7:00 AM EST (UTC-5)
+    const GO_LIVE_DATE = new Date('2026-12-14T07:00:00-05:00');
+
+    function isBeforeGoLive() {
+      return Date.now() < GO_LIVE_DATE.getTime();
+    }
 
     let allStudents = [];
     let selectedTeacher = localStorage.getItem(STORAGE_KEY) || null;
@@ -1030,6 +1106,25 @@
     const authError = document.getElementById('authError');
     const authCancelBtn = document.getElementById('authCancelBtn');
     const authSubmitBtn = document.getElementById('authSubmitBtn');
+
+    const preLaunchModal = document.getElementById('preLaunchModal');
+    const preLaunchOkBtn = document.getElementById('preLaunchOkBtn');
+
+    function showPreLaunchModal() {
+      preLaunchModal.classList.add('open');
+      setTimeout(() => preLaunchOkBtn.focus(), 30);
+    }
+
+    function scheduleGoLiveUnlock() {
+      if (!isBeforeGoLive()) return;
+      const checkInterval = setInterval(() => {
+        if (!isBeforeGoLive()) {
+          clearInterval(checkInterval);
+          preLaunchModal.classList.remove('open');
+          render();
+        }
+      }, 30000);
+    }
 
     function parseStarCount(val) {
       if (typeof val === 'number') return isNaN(val) ? 0 : val;
@@ -1086,6 +1181,7 @@
     }
 
     async function syncColN(rowIndex, newValue) {
+      if (isBeforeGoLive()) return;
       pendingRequests++;
       try {
         const res = await fetch(APPS_SCRIPT_URL, {
@@ -1151,6 +1247,7 @@
     }
 
     function renderTeacherScreen(teacherNames) {
+      const locked = isBeforeGoLive();
       titleEl.textContent = 'Select a Teacher';
       controlsEl.style.display = 'none';
       undoStack = [];
@@ -1166,6 +1263,11 @@
             <strong>4 free tickets</strong> to the <strong>UConn Men's Ice Hockey</strong> game at
             <strong>People's Bank Arena in Hartford on Jan 16</strong>, where winning students will be honored during the game.
           </p>
+          ${locked ? `
+            <div class="pre-launch-strip">
+              <span>Preview Mode: Adding stars is currently disabled. The site will go live on Monday the 14th at 7:00 AM.</span>
+            </div>
+          ` : ''}
         </div>
       `;
 
@@ -1195,17 +1297,27 @@
     }
 
     function renderStudentScreen(teacher, eligibleStudents) {
+      const locked = isBeforeGoLive();
       titleEl.textContent = teacher;
       controlsEl.style.display = 'flex';
-      undoBtn.style.display = '';
-      undoBtn.disabled = undoStack.length === 0;
+      undoBtn.style.display = locked ? 'none' : '';
+      undoBtn.disabled = locked || undoStack.length === 0;
 
-      bannerEl.innerHTML = `
-        <div class="compact-banner">
-          <span>Tap a student to award a <strong>STARS of HONOR</strong> raffle entry (<strong>Dec 14–18</strong>).</span>
-          <span><strong>Drawing Dec 21:</strong> 4 UConn Men's Ice Hockey tickets &amp; game honor (Jan 16, People's Bank Arena)</span>
-        </div>
-      `;
+      if (locked) {
+        bannerEl.innerHTML = `
+          <div class="compact-banner pre-launch-banner">
+            <span><strong>Preview Mode:</strong> Adding stars is disabled until the site goes live on <strong>Monday the 14th at 7:00 AM</strong>.</span>
+            <span><strong>Drawing Dec 21:</strong> 4 UConn Men's Ice Hockey tickets &amp; game honor (Jan 16, People's Bank Arena)</span>
+          </div>
+        `;
+      } else {
+        bannerEl.innerHTML = `
+          <div class="compact-banner">
+            <span>Tap a student to award a <strong>STARS of HONOR</strong> raffle entry (<strong>Dec 14–18</strong>).</span>
+            <span><strong>Drawing Dec 21:</strong> 4 UConn Men's Ice Hockey tickets &amp; game honor (Jan 16, People's Bank Arena)</span>
+          </div>
+        `;
+      }
 
       const classStudents = eligibleStudents.filter(
         s => getTeacherLabel(s.classInfo) === teacher
@@ -1226,7 +1338,11 @@
         const currentCount = parseStarCount(student.colN);
 
         const btn = document.createElement('button');
-        btn.className = 'student-btn';
+        btn.className = locked ? 'student-btn pre-launch' : 'student-btn';
+        if (locked) {
+          btn.setAttribute('aria-disabled', 'true');
+          btn.title = 'The site will go live on Monday the 14th at 7:00 AM.';
+        }
 
         const info = document.createElement('div');
         info.className = 'student-info';
@@ -1261,6 +1377,10 @@
           btn.appendChild(starBadge);
 
           btn.addEventListener('click', () => {
+            if (isBeforeGoLive()) {
+              showPreLaunchModal();
+              return;
+            }
             const prevVal = parseStarCount(student.colN);
             const nextVal = prevVal + 1;
 
@@ -1624,6 +1744,22 @@
       }
     });
 
+    preLaunchOkBtn.addEventListener('click', () => {
+      preLaunchModal.classList.remove('open');
+    });
+
+    preLaunchModal.addEventListener('click', (e) => {
+      if (e.target === preLaunchModal) {
+        preLaunchModal.classList.remove('open');
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && preLaunchModal.classList.contains('open')) {
+        preLaunchModal.classList.remove('open');
+      }
+    });
+
     function verifyAndOpenDrawScreen() {
       const entered = String(usernameInput.value || '').trim().toLowerCase();
       if (ALLOWED_USERS.includes(entered)) {
@@ -1646,7 +1782,7 @@
     });
 
     undoBtn.addEventListener('click', () => {
-      if (undoStack.length === 0) return;
+      if (isBeforeGoLive() || undoStack.length === 0) return;
       const lastAction = undoStack.pop();
       const targetStudent = allStudents.find(s => s.rowIndex === lastAction.rowIndex);
       if (targetStudent) {
@@ -1668,6 +1804,7 @@
       render();
     });
 
+    scheduleGoLiveUnlock();
     fetchData();
   </script>
 </body>
